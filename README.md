@@ -1,0 +1,61 @@
+# TypeType server copies
+
+An optional companion service for [TypeType](https://github.com/TypeType-Video/TypeType), like the recommender:
+keep a playlist and its videos are downloaded once to your own server, then played from there.
+
+- Users press **Keep on server** on a playlist; new videos in it are picked up automatically.
+- The player uses the server copy when there is one and falls back to normal playback when there isn't.
+- Admins choose who may keep playlists, each user's space and top quality, and see the download queue.
+- One file per video, shared by everyone who keeps it.
+
+It uses TypeType's own sign-in, playlists and Downloader, and needs nothing new in TypeType's server.
+
+## Install with docker compose
+
+1. Copy [`docker-compose.server-copies.yml`](docker-compose.server-copies.yml) next to TypeType's
+   `docker-compose.yml`.
+2. In TypeType, create a normal user for downloads (for example `server-copies`), and add its password to `.env`:
+
+   ```sh
+   SERVER_COPIES_TYPETYPE_PASSWORD=the-password
+   ```
+
+3. Start TypeType with the file added:
+
+   ```sh
+   docker compose -f docker-compose.yml -f docker-compose.go.yml -f docker-compose.server-copies.yml up -d
+   ```
+
+4. Sign in to TypeType as an admin, open `/server-copies/admin` and turn it on.
+
+The copies go in the `server_copies` volume. To use a folder on a bigger disk, change the volume line in the file,
+for example `- /mnt/videos/typetype:/copies`; the folder must be writable by user id 1000.
+
+## Settings
+
+Only connection details are set in the environment. Everything else is on the admin page.
+
+| Variable                                    | Default   |                                                                        |
+| ------------------------------------------- | --------- | ---------------------------------------------------------------------- |
+| `SERVER_COPIES_DATABASE_URL`                | —         | Postgres URL; the database is created if the user may create databases |
+| `TYPETYPE_SERVER_URL`                       | —         | TypeType's server, e.g. `http://typetype-server:8080`                  |
+| `DOWNLOADER_SERVICE_URL`                    | —         | TypeType-Downloader, e.g. `http://typetype-downloader:18093`           |
+| `SERVER_COPIES_TYPETYPE_USER` / `_PASSWORD` | —         | The TypeType user that downloads run as                                |
+| `SERVER_COPIES_DIR`                         | `/copies` | Folder for the copies                                                  |
+| `SERVER_COPIES_MEDIA_SECRET`                | generated | Key for playback links; made and stored on first start if unset        |
+| `PORT`                                      | `8095`    |                                                                        |
+
+Secrets can also be given as files with a `_FILE` suffix.
+
+## Development
+
+```sh
+pnpm install
+pnpm dev        # server on :8095
+pnpm dev:web    # pages with hot reload
+pnpm check && pnpm test
+```
+
+## License
+
+AGPL-3.0, like TypeType's server.

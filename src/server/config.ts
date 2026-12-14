@@ -27,9 +27,11 @@ const schema = z.object({
   downloaderUrl: z.url(),
   serviceUser: z.string().min(1),
   servicePassword: z.string().min(1),
+  // Optional: without it, a random one is made on first start and kept in the database.
   mediaSecret: z
     .string()
-    .min(32, "SERVER_COPIES_MEDIA_SECRET must be at least 32 characters"),
+    .min(32, "SERVER_COPIES_MEDIA_SECRET must be at least 32 characters")
+    .optional(),
   dir: z.string().optional(),
   webDir: z.string().default(new URL("../web", import.meta.url).pathname),
 });

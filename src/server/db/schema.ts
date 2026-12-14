@@ -97,6 +97,15 @@ export const keptVideos = pgTable(
   ],
 );
 
+/** Values the service makes for itself on first start, such as the key that signs playback links. */
+export const secrets = pgTable("secrets", {
+  name: text("name").primaryKey(),
+  value: text("value").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});
+
 export type CopyStatus =
   "waiting" | "downloading" | "ready" | "unavailable" | "retrying" | "skipped";
 

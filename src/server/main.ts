@@ -5,7 +5,12 @@ import Fastify from "fastify";
 
 import { createAuth, createMediaSigner } from "./auth.js";
 import { loadConfig } from "./config.js";
-import { openDb, runMigrations } from "./db/index.js";
+import {
+  ensureDatabase,
+  generatedSecret,
+  openDb,
+  runMigrations,
+} from "./db/index.js";
 import { createDownloaderClient } from "./downloader.js";
 import { createQueue } from "./queue.js";
 import { adminRoutes } from "./routes/admin.js";
@@ -31,6 +36,8 @@ const app = Fastify({
   trustProxy: true,
 });
 
+await ensureDatabase(config.databaseUrl);
+
 const { db, close } = openDb(config.databaseUrl);
 
 await runMigrations(db);
@@ -45,7 +52,9 @@ const downloader = createDownloaderClient(config.downloaderUrl);
 const store = config.dir ? createFolderStore(config.dir) : null;
 
 const auth = createAuth(tt);
-const signer = createMediaSigner(config.mediaSecret);
+const signer = createMediaSigner(
+  config.mediaSecret ?? (await generatedSecret(db, "media")),
+);
 
 const queue = createQueue({
   db,

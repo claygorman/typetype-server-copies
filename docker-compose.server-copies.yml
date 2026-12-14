@@ -1,0 +1,37 @@
+# Server copies for a TypeType install made with TypeType's docker compose files.
+#
+# 1. Put this file next to TypeType's docker-compose.yml.
+# 2. In TypeType, create a normal user for downloads (for example "server-copies") and add its password to .env:
+#      SERVER_COPIES_TYPETYPE_PASSWORD=...
+# 3. Start TypeType with this file added:
+#      docker compose -f docker-compose.yml -f docker-compose.go.yml -f docker-compose.server-copies.yml up -d
+# 4. Open TypeType, sign in as an admin and go to /server-copies/admin to turn it on.
+#
+# Everything else (who may keep playlists, quotas, quality) is set on that admin page.
+services:
+  typetype:
+    environment:
+      # Lets the web app route /server-copies/ to this service and show the player and playlist buttons.
+      TYPETYPE_SERVER_COPIES_HOST: typetype-server-copies
+
+  typetype-server-copies:
+    image: ${TYPETYPE_SERVER_COPIES_IMAGE:-ghcr.io/claygorman/typetype-server-copies:latest}
+    environment:
+      # Its own database in TypeType's Postgres; created on first start.
+      SERVER_COPIES_DATABASE_URL: postgres://${POSTGRES_USER:-typetype}:${POSTGRES_PASSWORD:-typetype}@postgres:5432/typetype_server_copies
+      TYPETYPE_SERVER_URL: http://typetype-server:8080
+      DOWNLOADER_SERVICE_URL: ${DOWNLOADER_SERVICE_URL:-http://typetype-downloader:18093}
+      SERVER_COPIES_TYPETYPE_USER: ${SERVER_COPIES_TYPETYPE_USER:-server-copies}
+      SERVER_COPIES_TYPETYPE_PASSWORD: ${SERVER_COPIES_TYPETYPE_PASSWORD:?add SERVER_COPIES_TYPETYPE_PASSWORD to .env}
+    volumes:
+      # Where the copies are stored. To use a folder on a big disk instead: - /mnt/videos/typetype:/copies
+      - server_copies:/copies
+    depends_on:
+      postgres:
+        condition: service_healthy
+      typetype-server:
+        condition: service_started
+    restart: unless-stopped
+
+volumes:
+  server_copies:

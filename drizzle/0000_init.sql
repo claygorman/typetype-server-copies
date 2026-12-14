@@ -38,6 +38,12 @@ CREATE TABLE "kept_videos" (
 	CONSTRAINT "kept_videos_kept_playlist_id_video_key_pk" PRIMARY KEY("kept_playlist_id","video_key")
 );
 --> statement-breakpoint
+CREATE TABLE "secrets" (
+	"name" text PRIMARY KEY NOT NULL,
+	"value" text NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+--> statement-breakpoint
 CREATE TABLE "settings" (
 	"id" integer PRIMARY KEY DEFAULT 1 NOT NULL,
 	"value" jsonb NOT NULL,
