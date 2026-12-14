@@ -16,7 +16,6 @@
     "build:server": "tsc -p tsconfig.server.json",
     "build:web": "vite build --config src/web/vite.config.ts",
     "start": "node dist/server/main.js",
-    "import-v1": "node dist/server/import-v1.js",
     "check": "eslint . && prettier --check . && tsc -p tsconfig.server.json --noEmit && tsc -p tsconfig.web.json --noEmit",
     "test": "vitest run",
     "db:generate": "drizzle-kit generate",
