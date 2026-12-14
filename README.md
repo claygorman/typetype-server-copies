@@ -8,25 +8,45 @@ keep a playlist and its videos are downloaded once to your own server, then play
 - Admins choose who may keep playlists, each user's space and top quality, and see the download queue.
 - One file per video, shared by everyone who keeps it.
 
-It uses TypeType's own sign-in, playlists and Downloader, and needs nothing new in TypeType's server.
+It uses TypeType's own sign-in, playlists and Downloader, and needs nothing new in TypeType's server. TypeType's
+web app does need a small patch so the player and playlist page know about it: see [step 1](#install-with-docker-compose).
+
+| Your copies                                                                                               | Admin: settings                                                                                                          | Admin: storage and downloads                                                                                      |
+| --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
+| [![Your kept playlists and their videos](docs/screenshots/my-copies.png)](docs/screenshots/my-copies.png) | [![Who can keep playlists, space and quality](docs/screenshots/admin-settings.png)](docs/screenshots/admin-settings.png) | [![Files on disk and the download queue](docs/screenshots/admin-storage.png)](docs/screenshots/admin-storage.png) |
+
+<sub>Shown with Blender Studio's open movies (CC BY).</sub>
 
 ## Install with docker compose
 
-1. Copy [`docker-compose.server-copies.yml`](docker-compose.server-copies.yml) next to TypeType's
+1. Build TypeType's web app with the Server Copies patch
+   ([one commit](https://github.com/claygorman/TypeType-Frontend/compare/dev...feat/server-copies) on top of
+   upstream; without the service it behaves exactly like upstream) and point `.env` at it:
+
+   ```sh
+   docker build -t typetype-web:server-copies \
+     https://github.com/claygorman/TypeType-Frontend.git#feat/server-copies
+   ```
+
+   ```sh
+   TYPETYPE_WEB_IMAGE=typetype-web:server-copies
+   ```
+
+2. Copy [`docker-compose.server-copies.yml`](docker-compose.server-copies.yml) next to TypeType's
    `docker-compose.yml`.
-2. In TypeType, create a normal user for downloads (for example `server-copies`), and add its password to `.env`:
+3. In TypeType, create a normal user for downloads (for example `server-copies`), and add its password to `.env`:
 
    ```sh
    SERVER_COPIES_TYPETYPE_PASSWORD=the-password
    ```
 
-3. Start TypeType with the file added:
+4. Start TypeType with the file added:
 
    ```sh
    docker compose -f docker-compose.yml -f docker-compose.go.yml -f docker-compose.server-copies.yml up -d
    ```
 
-4. Sign in to TypeType as an admin, open `/server-copies/admin` and turn it on.
+5. Sign in to TypeType as an admin, open `/server-copies/admin` and turn it on.
 
 The copies go in the `server_copies` volume. To use a folder on a bigger disk, change the volume line in the file,
 for example `- /mnt/videos/typetype:/copies`; the folder must be writable by user id 1000.
