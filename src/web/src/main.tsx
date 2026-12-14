@@ -1,20 +1,156 @@
-import { StrictMode } from "react";
+import {
+  QueryClient,
+  QueryClientProvider,
+  useQuery,
+} from "@tanstack/react-query";
+import { StrictMode, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
+
+import { Card } from "./components/ui";
+import { api, ApiError } from "./lib/api";
+import { currentToken } from "./lib/auth";
+import { navigate, useLocation } from "./lib/router";
+import type { Me } from "./lib/types";
+import { Admin } from "./pages/admin";
+import { MyCopies } from "./pages/my-copies";
 
 import "./index.css";
 
-const App = () => (
-  <main className="min-h-screen bg-neutral-950 p-8 text-neutral-100">
-    <h1 className="text-xl font-semibold">Server copies</h1>
-  </main>
+const client = new QueryClient({
+  defaultOptions: {
+    queries: {
+      retry: (n, e) => !(e instanceof ApiError && e.status < 500) && n < 2,
+      refetchOnWindowFocus: true,
+    },
+  },
+});
+
+const Tab = ({
+  to,
+  active,
+  children,
+}: {
+  to: string;
+  active: boolean;
+  children: ReactNode;
+}) => (
+  <a
+    href={`/server-copies${to}`}
+    onClick={(e) => {
+      e.preventDefault();
+      navigate(to);
+    }}
+    aria-current={active ? "page" : undefined}
+    className={`rounded-lg px-3 py-1.5 text-sm no-underline ${active ? "bg-raised text-fg" : "text-muted hover:text-fg"}`}
+  >
+    {children}
+  </a>
 );
+
+const Message = ({
+  title,
+  children,
+}: {
+  title: string;
+  children: ReactNode;
+}) => (
+  <Card className="mx-auto mt-16 max-w-md text-center">
+    <h1 className="m-0 text-lg font-semibold">{title}</h1>
+
+    <p className="text-muted m-0 text-sm">{children}</p>
+
+    <a href="/" className="text-sm">
+      Back to TypeType
+    </a>
+  </Card>
+);
+
+const App = () => {
+  const { path } = useLocation();
+  const me = useQuery({
+    queryKey: ["me"],
+    queryFn: () => api<Me>("/me"),
+    enabled: Boolean(currentToken()),
+  });
+
+  if (
+    !currentToken() ||
+    (me.error instanceof ApiError && me.error.status === 401)
+  ) {
+    return (
+      <Message title="Sign in first">
+        Server copies use your TypeType account. Sign in to TypeType, then come
+        back.
+      </Message>
+    );
+  }
+
+  if (me.isPending) return null;
+
+  if (!me.data)
+    return (
+      <Message title="Server copies aren't answering">
+        {me.error?.message ?? "Try again in a moment."}
+      </Message>
+    );
+
+  const admin = path.startsWith("/admin");
+  const playlist = /^\/playlists\/([^/]+)$/.exec(path)?.[1];
+
+  return (
+    <div className="mx-auto flex min-h-screen max-w-6xl flex-col gap-6 px-6 py-8 sm:px-12">
+      <header className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <a href="/" className="text-soft hover:text-fg text-xs no-underline">
+            ← TypeType
+          </a>
+
+          <h1 className="m-0 mt-1 text-[28px] font-bold">
+            {admin ? "Server copies · Admin" : "Server copies"}
+          </h1>
+        </div>
+
+        {me.data.isAdmin && (
+          <nav className="flex gap-1">
+            <Tab to="/" active={!admin}>
+              Your copies
+            </Tab>
+
+            <Tab to="/admin" active={admin}>
+              Admin
+            </Tab>
+          </nav>
+        )}
+      </header>
+
+      <div className="bg-line h-px" />
+
+      {admin ? (
+        me.data.isAdmin ? (
+          <Admin section={path === "/admin/storage" ? "storage" : "settings"} />
+        ) : (
+          <Message title="Admins only">
+            This page is for the server's admins.
+          </Message>
+        )
+      ) : (
+        <MyCopies
+          me={me.data}
+          focus={playlist ? decodeURIComponent(playlist) : undefined}
+        />
+      )}
+    </div>
+  );
+};
 
 const root = document.getElementById("root");
 
 if (root) {
   createRoot(root).render(
     <StrictMode>
-      <App />
+      <QueryClientProvider client={client}>
+        <App />
+      </QueryClientProvider>
     </StrictMode>,
   );
 }

@@ -322,6 +322,8 @@ export const adminRoutes = async (
           sizeBytes: copies.sizeBytes,
           expectedBytes: copies.expectedBytes,
           height: copies.height,
+          fps: copies.fps,
+          videoCodec: copies.videoCodec,
           attempts: copies.attempts,
           lastError: copies.lastError,
           nextAttemptAt: copies.nextAttemptAt,

@@ -91,6 +91,8 @@ export const userRoutes = async (
       reason: policy.reason,
       quotaBytes: policy.quotaBytes,
       maxHeight: policy.maxHeight,
+      quotaSetForYou: row.quotaOverride,
+      maxHeightSetForYou: row.maxHeightOverride,
       usedBytes: await usageBytes(db, user.id),
       // Users see that downloads are paused, never how full the server's disk is.
       paused: queue.pauseReason() === "disk_full",

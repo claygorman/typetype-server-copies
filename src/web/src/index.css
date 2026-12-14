@@ -1,1 +1,26 @@
 @import "tailwindcss";
+
+/* TypeType's dark palette, so the pages feel like part of the app. */
+@theme {
+  --color-page: #0a0a0b;
+  --color-card: #101013;
+  --color-field: #15151a;
+  --color-raised: #141417;
+  --color-line: #232326;
+  --color-fg: #ececec;
+  --color-muted: #a1a1a8;
+  --color-soft: #8c8c94;
+  --color-accent: #4f8ef7;
+  --color-link: #7aa7ff;
+  --color-good: #4ade80;
+  --color-warn: #fbbf24;
+  --color-bad: #f87171;
+  --font-sans: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+body {
+  margin: 0;
+  background: var(--color-page);
+  color: var(--color-fg);
+  font-family: var(--font-sans);
+}

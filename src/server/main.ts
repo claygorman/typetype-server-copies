@@ -79,7 +79,7 @@ await app.register(
     await scoped.register(adminRoutes, { ...deps, auth, queue });
     await scoped.register(mediaRoutes, { ...deps, signer });
 
-    scoped.get("/health", async () => ({ status: "ok" }));
+    scoped.get("/health", { logLevel: "warn" }, async () => ({ status: "ok" }));
 
     // Single-page app: every other GET under the base path gets the page, assets get their file.
     scoped.get("/*", async (req, reply) => {
@@ -98,7 +98,8 @@ await app.register(
   { prefix: config.basePath },
 );
 
-app.get("/health", async () => ({ status: "ok" }));
+// Health checks run every 30 s; logging each one would bury everything else.
+app.get("/health", { logLevel: "warn" }, async () => ({ status: "ok" }));
 
 await queue.start();
 
