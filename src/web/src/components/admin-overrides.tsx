@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { api, del, put } from "../lib/api";
-import { bytes, GB, userName } from "../lib/format";
+import { bytes, GB, gbInput, userName } from "../lib/format";
 import type { OverrideRow, Page, Settings, UserHit } from "../lib/types";
 import {
   Button,
@@ -160,7 +160,7 @@ const Row = ({ row, settings }: { row: OverrideRow; settings: Settings }) => {
           {quotaValue === "custom" && (
             <input
               aria-label="Custom space in GB"
-              defaultValue={(row.quotaBytes ?? 0) / GB}
+              defaultValue={gbInput(row.quotaBytes ?? 0)}
               onBlur={(e) =>
                 save.mutate({
                   ...body,

@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { api, put } from "../lib/api";
-import { GB } from "../lib/format";
+import { GB, gbInput } from "../lib/format";
 import type { Settings } from "../lib/types";
 import {
   Button,
@@ -27,7 +27,7 @@ type Response = {
   environment: { folder: string | null; folderVariable: string };
 };
 
-const gb = (b: number | null) => (b === null ? "" : String(b / GB));
+const gb = (b: number | null) => (b === null ? "" : gbInput(b));
 
 export const AdminSettings = () => {
   const { data } = useQuery({

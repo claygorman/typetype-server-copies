@@ -29,7 +29,7 @@ export type Settings = {
 export const DEFAULT_SETTINGS: Settings = {
   enabled: false,
   whoCanKeep: "everyone",
-  defaultQuotaBytes: 50 * 1024 ** 3,
+  defaultQuotaBytes: 50 * 1000 ** 3, // decimal GB, as the admin page shows sizes
   defaultMaxHeight: 1080,
   whoCanPlay: "keepers",
   downloadsAtATime: 1,

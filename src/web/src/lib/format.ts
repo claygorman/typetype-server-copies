@@ -14,6 +14,9 @@ export const bytes = (n: number | null | undefined): string => {
 
 export const GB = 1000 ** 3;
 
+/** Bytes as a GB number for an input box: at most 2 decimals, so 53.6870912 shows as 53.69. */
+export const gbInput = (bytes: number): string => String(Math.round((bytes / GB) * 100) / 100);
+
 export const quota = (n: number | null): string =>
   n === null ? "no limit" : bytes(n);
 
