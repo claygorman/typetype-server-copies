@@ -41,7 +41,9 @@ const Tab = ({
       navigate(to);
     }}
     aria-current={active ? "page" : undefined}
-    className={`rounded-lg px-3 py-1.5 text-sm no-underline ${active ? "bg-raised text-fg" : "text-muted hover:text-fg"}`}
+    className={`rounded-[7px] px-4 py-2 text-[13px] no-underline transition-colors ${
+      active ? "text-fg bg-[#26262c] font-medium" : "text-muted hover:text-fg"
+    }`}
   >
     {children}
   </a>
@@ -111,7 +113,10 @@ const App = () => {
         </div>
 
         {me.data.isAdmin && (
-          <nav className="flex gap-1">
+          <nav
+            aria-label="Server copies"
+            className="border-line bg-field flex gap-1 rounded-[10px] border p-1"
+          >
             <Tab to="/" active={!admin}>
               Your copies
             </Tab>
