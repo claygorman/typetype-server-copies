@@ -9,6 +9,7 @@ import {
   StorageStats,
 } from "../components/admin-storage";
 import { api } from "../lib/api";
+import { WarnBadge } from "../components/ui";
 import { navigate } from "../lib/router";
 import type { Settings, Storage } from "../lib/types";
 
@@ -18,6 +19,15 @@ const SECTIONS: { id: AdminSection; label: string }[] = [
   { id: "settings", label: "Settings" },
   { id: "storage", label: "Storage & downloads" },
 ];
+
+/** True when something on the Storage page needs the admin: failed videos, or paused downloads. */
+export const needsYou = (s: Storage | undefined): boolean =>
+  Boolean(s && (s.attention > 0 || (s.paused && s.paused !== "disabled")));
+
+export const needsYouTitle = (s: Storage | undefined): string =>
+  s?.paused && s.paused !== "disabled"
+    ? "Downloads are paused"
+    : `${s?.attention ?? 0} ${s?.attention === 1 ? "video needs" : "videos need"} attention`;
 
 export const Admin = ({ section }: { section: AdminSection }) => {
   const settings = useQuery({
@@ -52,6 +62,9 @@ export const Admin = ({ section }: { section: AdminSection }) => {
             }`}
           >
             {s.label}
+            {s.id === "storage" && needsYou(storage.data) && (
+              <WarnBadge title={needsYouTitle(storage.data)} />
+            )}
           </a>
         ))}
       </nav>

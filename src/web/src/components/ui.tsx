@@ -64,6 +64,23 @@ export const Switch = ({
   </button>
 );
 
+/** Small yellow "!" (or a count) that says something here needs the admin. */
+export const WarnBadge = ({
+  count,
+  title,
+}: {
+  count?: number;
+  title: string;
+}) => (
+  <span
+    title={title}
+    aria-label={title}
+    className="bg-warn/15 text-warn border-warn/40 ml-2 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full border px-1.5 text-[11px] leading-none font-semibold"
+  >
+    {count ?? "!"}
+  </span>
+);
+
 export const Segmented = <T extends string>({
   value,
   options,
@@ -71,7 +88,7 @@ export const Segmented = <T extends string>({
   label,
 }: {
   value: T;
-  options: { value: T; label: string }[];
+  options: { value: T; label: string; badge?: number; badgeTitle?: string }[];
   onChange: (v: T) => void;
   label: string;
 }) => (
@@ -94,6 +111,12 @@ export const Segmented = <T extends string>({
         }`}
       >
         {o.label}
+        {o.badge ? (
+          <WarnBadge
+            count={o.badge}
+            title={o.badgeTitle ?? `${o.badge} need attention`}
+          />
+        ) : null}
       </button>
     ))}
   </div>

@@ -80,6 +80,8 @@ export type Storage = {
   savedBytes: number;
   downloading: number;
   waiting: number;
+  /** Videos that failed for good and need Retry or Skip. */
+  attention: number;
   paused: "disabled" | "disk_full" | "no_folder" | "downloader_full" | null;
   folder: {
     path: string;

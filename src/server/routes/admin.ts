@@ -221,6 +221,12 @@ export const adminRoutes = async (
       .from(copies)
       .where(inArray(copies.status, ["waiting", "retrying"]));
 
+    // Failed for good and waiting on an admin (Retry or Skip). Skipped ones were a choice, so they don't count.
+    const [attention] = await db
+      .select({ n: count() })
+      .from(copies)
+      .where(eq(copies.status, "unavailable"));
+
     const diskBytes = Number(files?.bytes ?? 0);
     const chargedBytes = Number(kept?.bytes ?? 0);
 
@@ -230,6 +236,7 @@ export const adminRoutes = async (
       savedBytes: Math.max(0, chargedBytes - diskBytes),
       downloading: queue.running().length,
       waiting: Number(waiting?.n ?? 0),
+      attention: Number(attention?.n ?? 0),
       paused: queue.pauseReason(),
       folder: store
         ? {

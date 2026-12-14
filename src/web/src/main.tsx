@@ -6,12 +6,12 @@ import {
 import { StrictMode, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 
-import { Card } from "./components/ui";
+import { Card, WarnBadge } from "./components/ui";
 import { api, ApiError } from "./lib/api";
 import { currentToken } from "./lib/auth";
 import { navigate, useLocation } from "./lib/router";
-import type { Me } from "./lib/types";
-import { Admin } from "./pages/admin";
+import type { Me, Storage } from "./lib/types";
+import { Admin, needsYou, needsYouTitle } from "./pages/admin";
 import { MyCopies } from "./pages/my-copies";
 
 import "./index.css";
@@ -75,6 +75,14 @@ const App = () => {
     enabled: Boolean(currentToken()),
   });
 
+  // Admins see a "!" on the Admin tab from any page when something needs them.
+  const storage = useQuery({
+    queryKey: ["admin", "storage"],
+    queryFn: () => api<Storage>("/admin/storage"),
+    enabled: Boolean(me.data?.isAdmin),
+    refetchInterval: 30_000,
+  });
+
   if (
     !currentToken() ||
     (me.error instanceof ApiError && me.error.status === 401)
@@ -123,6 +131,9 @@ const App = () => {
 
             <Tab to="/admin" active={admin}>
               Admin
+              {needsYou(storage.data) && (
+                <WarnBadge title={needsYouTitle(storage.data)} />
+              )}
             </Tab>
           </nav>
         )}

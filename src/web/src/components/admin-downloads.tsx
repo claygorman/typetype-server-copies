@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, post } from "../lib/api";
 import { bytes, copyLine, eta, userName, when } from "../lib/format";
 import { setQuery, useLocation } from "../lib/router";
-import type { DownloadRow, Page } from "../lib/types";
+import type { DownloadRow, Page, Storage } from "../lib/types";
 import {
   Badge,
   Bar,
@@ -127,6 +127,13 @@ export const DownloadsCard = () => {
     </>
   );
 
+  // Same query (and cache) as the Storage page, so the count matches what the stats show.
+  const attention =
+    useQuery({
+      queryKey: ["admin", "storage"],
+      queryFn: () => api<Storage>("/admin/storage"),
+    }).data?.attention ?? 0;
+
   return (
     <Card>
       <CardTitle
@@ -140,7 +147,12 @@ export const DownloadsCard = () => {
             }
             options={[
               { value: "active", label: "In progress" },
-              { value: "attention", label: "Needs attention" },
+              {
+                value: "attention",
+                label: "Needs attention",
+                badge: attention,
+                badgeTitle: `${attention} ${attention === 1 ? "video needs" : "videos need"} Retry or Skip`,
+              },
               { value: "finished", label: "Finished" },
             ]}
           />
