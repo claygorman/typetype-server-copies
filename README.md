@@ -4,7 +4,7 @@ An optional companion service for [TypeType](https://github.com/TypeType-Video/T
 keep a playlist and its videos are downloaded once to your own server, then played from there.
 
 - Users press **Keep on server** on a playlist; new videos in it are picked up automatically: within about
-  10 minutes while the user is using TypeType, otherwise the next time they play a video or open Server Copies
+  15 minutes while the user is using TypeType, otherwise the next time they play a video or open Server Copies
   (playlists are private, so they are read with the user's own sign-in, which lasts an hour).
 - The player uses the server copy when there is one and falls back to normal playback when there isn't.
 - Admins choose who may keep playlists, each user's space and top quality, and see the download queue.
