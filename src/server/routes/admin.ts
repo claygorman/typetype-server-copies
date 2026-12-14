@@ -55,17 +55,46 @@ const TAB_STATUSES: Record<Tab, CopyStatus[]> = {
   finished: ["ready"],
 };
 
-const downloaderDisk = async (path: string) => {
+/**
+ * Used % at which the Downloader starts refusing jobs: it wants BOTH at least `percent` free and at least
+ * `bytes` free, so the lower of the two limits wins. Null when neither is known.
+ */
+export const downloaderLimitPercent = (
+  totalBytes: number,
+  minFree: { percent?: number; bytes?: number } = {},
+): number | null => {
+  const limits: number[] = [];
+
+  if (minFree.percent !== undefined) limits.push(100 - minFree.percent);
+
+  if (minFree.bytes !== undefined && totalBytes > 0)
+    limits.push(Math.max(0, ((totalBytes - minFree.bytes) / totalBytes) * 100));
+
+  return limits.length ? Math.min(...limits) : null;
+};
+
+const downloaderDisk = async (
+  path: string,
+  minFree?: { percent?: number; bytes?: number },
+) => {
   const disk = await diskOf(path);
 
-  return disk ? { path, variable: "DOWNLOADER_DATA_DIR", ...disk } : null;
+  return disk
+    ? {
+        path,
+        variable: "DOWNLOADER_DATA_DIR",
+        ...disk,
+        limitPercent: downloaderLimitPercent(disk.totalBytes, minFree),
+      }
+    : null;
 };
 
 export const adminRoutes = async (
   app: FastifyInstance,
   deps: Deps & { auth: Auth; queue: Queue },
 ) => {
-  const { db, tt, auth, queue, store, downloaderDataDir } = deps;
+  const { db, tt, auth, queue, store, downloaderDataDir, downloaderMinFree } =
+    deps;
 
   app.get("/api/v1/admin/settings", async (req, reply) => {
     if (!(await auth.requireAdmin(req, reply))) return;
@@ -243,10 +272,12 @@ export const adminRoutes = async (
             path: store.dir,
             variable: "SERVER_COPIES_DIR",
             ...(await store.disk()),
+            // Downloads pause past this (admin setting "stop at % used").
+            limitPercent: (await getSettings(db)).folderMaxUsedPercent,
           }
         : null,
       downloader: downloaderDataDir
-        ? await downloaderDisk(downloaderDataDir)
+        ? await downloaderDisk(downloaderDataDir, downloaderMinFree)
         : null,
     };
   });

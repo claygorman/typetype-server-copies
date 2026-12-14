@@ -4,7 +4,17 @@ import { useState } from "react";
 import { api } from "../lib/api";
 import { bytes, quality, quota, userName } from "../lib/format";
 import type { Page, QuotaRow, Storage } from "../lib/types";
-import { Badge, Bar, Card, CardTitle, Empty, Pager, Td, Th } from "./ui";
+import {
+  Badge,
+  Bar,
+  Card,
+  CardTitle,
+  Empty,
+  limitTone,
+  Pager,
+  Td,
+  Th,
+} from "./ui";
 
 const PAUSED: Record<NonNullable<Storage["paused"]>, string> = {
   disabled: "Server copies are turned off, so nothing downloads.",
@@ -78,7 +88,13 @@ export const FolderCard = ({ storage }: { storage: Storage }) => {
 
           <Bar
             percent={f.usedPercent}
-            tone={f.usedPercent > 85 ? "warn" : "accent"}
+            tone={limitTone(f.usedPercent, f.limitPercent)}
+            marker={f.limitPercent}
+            markerTitle={
+              f.limitPercent == null
+                ? undefined
+                : `Downloads pause at ${Math.round(f.limitPercent)}% used`
+            }
           />
 
           <span className="text-soft text-xs">
@@ -206,13 +222,21 @@ const DownloaderDisk = ({
 
     <Bar
       percent={disk.usedPercent}
-      tone={disk.usedPercent > 85 ? "warn" : "accent"}
+      tone={limitTone(disk.usedPercent, disk.limitPercent)}
+      marker={disk.limitPercent}
+      markerTitle={
+        disk.limitPercent == null
+          ? undefined
+          : `The Downloader refuses downloads past ${Math.round(disk.limitPercent)}% used`
+      }
     />
 
     <span className="text-soft text-xs">
       Each video is downloaded here first, then copied to the folder above. When
-      this disk runs low, the Downloader refuses new downloads. Read from{" "}
-      {disk.path} ({disk.variable}).
+      this disk runs low, the Downloader refuses new downloads
+      {disk.limitPercent != null &&
+        ` (past ${Math.round(disk.limitPercent)}% used, the yellow line)`}
+      . Read from {disk.path} ({disk.variable}).
     </span>
   </div>
 );

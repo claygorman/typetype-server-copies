@@ -72,6 +72,10 @@ const deps = {
   store,
   basePath: config.basePath,
   downloaderDataDir: config.downloaderDataDir,
+  downloaderMinFree: {
+    percent: config.downloaderMinFreePercent,
+    bytes: config.downloaderMinFreeBytes,
+  },
 };
 
 await app.register(

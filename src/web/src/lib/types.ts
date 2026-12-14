@@ -89,6 +89,8 @@ export type Storage = {
     totalBytes: number;
     freeBytes: number;
     usedPercent: number;
+    /** Used % where downloads stop; drawn as a line on the bar. */
+    limitPercent: number | null;
   } | null;
   /** TypeType Downloader's temporary files disk, when mounted read-only (DOWNLOADER_DATA_DIR). */
   downloader: {
@@ -97,6 +99,8 @@ export type Storage = {
     totalBytes: number;
     freeBytes: number;
     usedPercent: number;
+    /** Used % where downloads stop; drawn as a line on the bar. */
+    limitPercent: number | null;
   } | null;
 };
 

@@ -75,6 +75,7 @@ Only connection details are set in the environment. Everything else is on the ad
 | `SERVER_COPIES_MEDIA_SECRET`                | generated | Key for playback links; made and stored on first start if unset                                                               |
 | `PORT`                                      | `8095`    |                                                                                                                               |
 | `DOWNLOADER_DATA_DIR`                       | —         | Optional: the Downloader's storage, mounted read-only, to show its free space ([below](#optional-watch-the-downloaders-disk)) |
+| `DOWNLOADER_MIN_FREE_PERCENT` / `_BYTES`    | —         | Optional: copy of the Downloader's `STORAGE_MIN_FREE_PERCENT` / `_BYTES`, to mark where it stops on that bar                  |
 
 Secrets can also be given as files with a `_FILE` suffix.
 
@@ -94,6 +95,9 @@ services:
       - garage_data:/downloader-data:ro
     environment:
       DOWNLOADER_DATA_DIR: /downloader-data
+      # Optional: the same values as the Downloader's STORAGE_MIN_FREE_*, to draw its limit on the bar.
+      DOWNLOADER_MIN_FREE_PERCENT: "10"
+      DOWNLOADER_MIN_FREE_BYTES: "20000000000"
 ```
 
 With `STORAGE_BACKEND=local`, mount the Downloader's `DATA_DIR` volume the same way. On Kubernetes, put that

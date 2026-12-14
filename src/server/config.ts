@@ -34,6 +34,9 @@ const schema = z.object({
     .optional(),
   dir: z.string().optional(),
   downloaderDataDir: z.string().optional(),
+  // Copies of the Downloader's own STORAGE_MIN_FREE_* (it has no API for them), only to draw its limit.
+  downloaderMinFreePercent: z.coerce.number().min(0).max(100).optional(),
+  downloaderMinFreeBytes: z.coerce.number().int().nonnegative().optional(),
   webDir: z.string().default(new URL("../web", import.meta.url).pathname),
 });
 
@@ -51,5 +54,9 @@ export const loadConfig = (): Config =>
     mediaSecret: secret("SERVER_COPIES_MEDIA_SECRET"),
     dir: process.env.SERVER_COPIES_DIR?.trim() || undefined,
     downloaderDataDir: process.env.DOWNLOADER_DATA_DIR?.trim() || undefined,
+    downloaderMinFreePercent:
+      process.env.DOWNLOADER_MIN_FREE_PERCENT?.trim() || undefined,
+    downloaderMinFreeBytes:
+      process.env.DOWNLOADER_MIN_FREE_BYTES?.trim() || undefined,
     webDir: process.env.SERVER_COPIES_WEB_DIR,
   });

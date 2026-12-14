@@ -178,18 +178,51 @@ export const Button = ({
   );
 };
 
+const clamp = (n: number) => Math.max(0, Math.min(100, n));
+
+/** Tone for a usage bar with a limit: amber within 5 points of it, red past it. */
+export const limitTone = (
+  percent: number,
+  limit: number | null | undefined,
+): "accent" | "warn" | "bad" =>
+  limit == null
+    ? percent > 85
+      ? "warn"
+      : "accent"
+    : percent >= limit
+      ? "bad"
+      : percent >= limit - 5
+        ? "warn"
+        : "accent";
+
 export const Bar = ({
   percent,
   tone = "accent",
+  marker,
+  markerTitle,
 }: {
   percent: number;
   tone?: "accent" | "warn" | "bad";
+  /** Optional limit, drawn as a thin vertical line across the bar. */
+  marker?: number | null;
+  markerTitle?: string;
 }) => (
-  <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#26262c]">
-    <div
-      className={`h-full rounded-full ${tone === "bad" ? "bg-bad" : tone === "warn" ? "bg-warn" : "bg-accent"}`}
-      style={{ width: `${Math.max(0, Math.min(100, percent))}%` }}
-    />
+  <div className="relative py-1">
+    <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#26262c]">
+      <div
+        className={`h-full rounded-full ${tone === "bad" ? "bg-bad" : tone === "warn" ? "bg-warn" : "bg-accent"}`}
+        style={{ width: `${clamp(percent)}%` }}
+      />
+    </div>
+
+    {marker != null && (
+      <div
+        title={markerTitle}
+        aria-label={markerTitle}
+        className="bg-warn absolute top-0 bottom-0 w-0.5 -translate-x-1/2 rounded-full"
+        style={{ left: `${clamp(marker)}%` }}
+      />
+    )}
   </div>
 );
 
