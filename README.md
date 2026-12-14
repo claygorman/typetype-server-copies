@@ -31,6 +31,16 @@ It uses TypeType's own sign-in, playlists and Downloader, and needs nothing new 
 The copies go in the `server_copies` volume. To use a folder on a bigger disk, change the volume line in the file,
 for example `- /mnt/videos/typetype:/copies`; the folder must be writable by user id 1000.
 
+## Behind a reverse proxy
+
+Nothing extra to set up. The service is reached through TypeType's web container under `/server-copies/`, on the same
+domain as the app, so the Caddy, nginx and Traefik setups in TypeType's
+[reverse proxy guide](https://typetype-video.github.io/Docs-TypeType/self-hosting/reverse-proxy) cover it unchanged:
+no second hostname, no extra route, no `ALLOWED_ORIGINS` change. Don't publish its port.
+
+Playback links are relative and signed for one user, so they work on any domain and over HTTPS. Seeking uses
+ordinary range requests, which those proxies pass through (checked with the guide's Caddy and nginx examples).
+
 ## Settings
 
 Only connection details are set in the environment. Everything else is on the admin page.
