@@ -60,7 +60,31 @@ export const createAuth = (tt: TypeTypeClient) => {
 
   return {
     fromRequest,
-    latestToken: (userId: string) => latest.get(userId) ?? null,
+    /**
+     * Users whose newest token still works, for work done on their behalf in the background. A token TypeType
+     * refuses is forgotten; if TypeType cannot be reached, the token is kept and tried again next time.
+     */
+    activeUsers: async (): Promise<AuthUser[]> => {
+      const out: AuthUser[] = [];
+
+      for (const [userId, token] of [...latest]) {
+        let user: AuthUser | null;
+
+        try {
+          user = await verify(token);
+        } catch {
+          continue;
+        }
+
+        if (user) {
+          out.push(user);
+        } else if (latest.get(userId) === token) {
+          latest.delete(userId);
+        }
+      }
+
+      return out;
+    },
     /** Returns the signed-in user, or answers 401 and returns null. */
     require: async (
       req: FastifyRequest,

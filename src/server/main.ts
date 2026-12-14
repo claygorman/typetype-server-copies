@@ -13,6 +13,7 @@ import {
 } from "./db/index.js";
 import { createDownloaderClient } from "./downloader.js";
 import { createQueue } from "./queue.js";
+import { startBackgroundResync } from "./resync.js";
 import { adminRoutes } from "./routes/admin.js";
 import { mediaRoutes } from "./routes/media.js";
 import { userRoutes } from "./routes/user.js";
@@ -114,8 +115,11 @@ app.get("/health", { logLevel: "warn" }, async () => ({ status: "ok" }));
 
 await queue.start();
 
+const resync = startBackgroundResync({ db, tt, auth, log: app.log });
+
 const shutdown = async () => {
   queue.stop();
+  resync.stop();
   await app.close();
   await close();
   process.exit(0);
