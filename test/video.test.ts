@@ -120,6 +120,22 @@ describe("failures", () => {
     expect(isPermanentFailure("Downloader returned 502")).toBe(false);
   });
 
+  it("retries when the Downloader is out of space or unavailable itself", () => {
+    expect(
+      isPermanentFailure(
+        "Downloader returned 507: download storage is below the free-space threshold",
+      ),
+    ).toBe(false);
+    expect(
+      isPermanentFailure("Downloader returned 503: Service Unavailable"),
+    ).toBe(false);
+  });
+
+  it("still knows a real age restriction", () => {
+    expect(isPermanentFailure("Sign in to confirm your age")).toBe(true);
+    expect(isPermanentFailure("This video is age-restricted")).toBe(true);
+  });
+
   it("retries with growing gaps, then once a day", () => {
     expect(retryDelayMs(1)).toBe(5 * 60_000);
     expect(retryDelayMs(4)).toBe(8 * 3_600_000);

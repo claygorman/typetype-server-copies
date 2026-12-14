@@ -88,9 +88,9 @@ export const Admin = ({ section }: { section: AdminSection }) => {
           <>
             <StorageStats storage={storage.data} />
 
-            <AdminDownloads />
-
             <FolderCard storage={storage.data} />
+
+            <AdminDownloads />
 
             <QuotasCard />
           </>

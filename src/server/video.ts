@@ -191,7 +191,7 @@ const PERMANENT = [
   /unavailable/i,
   /not available/i,
   /members[- ]only/i,
-  /age/i,
+  /\bage[- ]?(restricted|gated|verification)\b|confirm your age|sign in to confirm/i,
   /copyright/i,
   /terminated/i,
   /does not exist/i,
@@ -200,7 +200,17 @@ const PERMANENT = [
   /\b451\b/,
 ];
 
+/**
+ * Checked first: the Downloader's own trouble (a 5xx, its disk filling up) passes, whatever words the
+ * message also contains ("503: Service Unavailable" must not read as "video unavailable").
+ */
+const TRANSIENT = [
+  /Downloader returned 5\d\d\b/i,
+  /free[- ]space|disk (is )?full|no space left|storage is below/i,
+];
+
 export const isPermanentFailure = (message: string): boolean =>
+  !TRANSIENT.some((re) => re.test(message)) &&
   PERMANENT.some((re) => re.test(message));
 
 /** Transient failures retry with growing gaps, then settle on one try a day. */
