@@ -33,11 +33,20 @@ export default tseslint.config(
         { prefer: "type-imports", fixStyle: "inline-type-imports" },
       ],
 
-      "@typescript-eslint/no-unused-vars": ["warn", { argsIgnorePattern: "^_" }],
+      "@typescript-eslint/no-unused-vars": [
+        "warn",
+        { argsIgnorePattern: "^_" },
+      ],
 
       // Deleting or updating every row by accident is the one mistake a query builder makes easy.
-      "drizzle/enforce-delete-with-where": ["error", { drizzleObjectName: ["db", "tx"] }],
-      "drizzle/enforce-update-with-where": ["error", { drizzleObjectName: ["db", "tx"] }],
+      "drizzle/enforce-delete-with-where": [
+        "error",
+        { drizzleObjectName: ["db", "tx"] },
+      ],
+      "drizzle/enforce-update-with-where": [
+        "error",
+        { drizzleObjectName: ["db", "tx"] },
+      ],
 
       // Room to breathe: a blank line around blocks, before returns and after declarations.
       "@stylistic/padding-line-between-statements": [
@@ -45,8 +54,16 @@ export default tseslint.config(
         { blankLine: "always", prev: "*", next: "return" },
         { blankLine: "always", prev: ["const", "let"], next: "*" },
         { blankLine: "any", prev: ["const", "let"], next: ["const", "let"] },
-        { blankLine: "always", prev: "*", next: ["if", "for", "while", "try", "switch"] },
-        { blankLine: "always", prev: ["if", "for", "while", "try", "switch"], next: "*" },
+        {
+          blankLine: "always",
+          prev: "*",
+          next: ["if", "for", "while", "try", "switch"],
+        },
+        {
+          blankLine: "always",
+          prev: ["if", "for", "while", "try", "switch"],
+          next: "*",
+        },
         { blankLine: "always", prev: "*", next: ["function", "export"] },
         { blankLine: "always", prev: "directive", next: "*" },
       ],
