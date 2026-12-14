@@ -10,6 +10,8 @@ const PAUSED: Record<NonNullable<Storage["paused"]>, string> = {
   disabled: "Server copies are turned off, so nothing downloads.",
   disk_full: "Downloads are paused: the disk is past the limit you set.",
   no_folder: "Downloads are paused: the folder can't be written to.",
+  downloader_full:
+    "Downloads are paused: TypeType's Downloader is low on space on its own disk (not this folder). It tries again every 10 minutes.",
 };
 
 const Stat = ({

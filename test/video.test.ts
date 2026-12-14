@@ -4,6 +4,7 @@ import type { StreamItem } from "../src/server/typetype/client.js";
 import {
   chooseFormat,
   fallbackFormat,
+  isDownloaderFull,
   isPermanentFailure,
   retryDelayMs,
   siteOf,
@@ -129,6 +130,15 @@ describe("failures", () => {
     expect(
       isPermanentFailure("Downloader returned 503: Service Unavailable"),
     ).toBe(false);
+  });
+
+  it("recognises the Downloader's own disk being low", () => {
+    expect(
+      isDownloaderFull(
+        "Downloader returned 507: download storage is below the free-space threshold",
+      ),
+    ).toBe(true);
+    expect(isDownloaderFull("Downloader returned 502")).toBe(false);
   });
 
   it("still knows a real age restriction", () => {

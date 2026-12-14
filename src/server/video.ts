@@ -209,6 +209,12 @@ const TRANSIENT = [
   /free[- ]space|disk (is )?full|no space left|storage is below/i,
 ];
 
+/** The Downloader's own disk is low (HTTP 507, "below the free-space threshold"). */
+export const isDownloaderFull = (message: string): boolean =>
+  /Downloader returned 507\b|free[- ]space threshold|no space left/i.test(
+    message,
+  );
+
 export const isPermanentFailure = (message: string): boolean =>
   !TRANSIENT.some((re) => re.test(message)) &&
   PERMANENT.some((re) => re.test(message));

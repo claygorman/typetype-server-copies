@@ -80,7 +80,7 @@ export type Storage = {
   savedBytes: number;
   downloading: number;
   waiting: number;
-  paused: "disabled" | "disk_full" | "no_folder" | null;
+  paused: "disabled" | "disk_full" | "no_folder" | "downloader_full" | null;
   folder: {
     path: string;
     variable: string;

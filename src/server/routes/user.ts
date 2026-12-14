@@ -95,7 +95,9 @@ export const userRoutes = async (
       maxHeightSetForYou: row.maxHeightOverride,
       usedBytes: await usageBytes(db, user.id),
       // Users see that downloads are paused, never how full the server's disk is.
-      paused: queue.pauseReason() === "disk_full",
+      paused: ["disk_full", "downloader_full"].includes(
+        queue.pauseReason() ?? "",
+      ),
     };
   });
 

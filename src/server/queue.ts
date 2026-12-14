@@ -11,6 +11,7 @@ import {
   chooseFormat,
   fallbackFormat,
   type Format,
+  isDownloaderFull,
   isPermanentFailure,
   isYoutube,
   siteOf,
@@ -32,7 +33,8 @@ export type Progress = {
   format: Format | null;
 };
 
-export type PauseReason = "disabled" | "disk_full" | "no_folder" | null;
+export type PauseReason =
+  "disabled" | "disk_full" | "no_folder" | "downloader_full" | null;
 
 type Candidate = { videoKey: string; url: string; userId: string };
 
@@ -59,6 +61,11 @@ export const createQueue = ({
   const unfit = new Map<string, Map<string, number>>();
   let lastUser = "";
   let pause: PauseReason = null;
+
+  // TypeType's Downloader refuses jobs (507) when ITS disk is low. That's not the video's fault: pause the
+  // whole queue for a while, show it on the admin page, and don't count it against the video.
+  const DOWNLOADER_FULL_PAUSE_MS = 10 * 60_000;
+  let downloaderFullUntil = 0;
   let timer: NodeJS.Timeout | null = null;
   let lastCleanup = 0;
 
@@ -171,6 +178,24 @@ export const createQueue = ({
     const row = await db.query.copies.findFirst({
       where: eq(copies.videoKey, key),
     });
+
+    if (isDownloaderFull(message)) {
+      downloaderFullUntil = Date.now() + DOWNLOADER_FULL_PAUSE_MS;
+      pause = "downloader_full";
+
+      await db
+        .update(copies)
+        .set({
+          status: "retrying",
+          lastError: message.slice(0, 500),
+          nextAttemptAt: new Date(downloaderFullUntil),
+        })
+        .where(eq(copies.videoKey, key));
+      log.warn({ video: key }, "Downloader is low on space; pausing downloads");
+
+      return;
+    }
+
     const attempts = (row?.attempts ?? 0) + 1;
     const permanent = isPermanentFailure(message);
 
@@ -347,6 +372,12 @@ export const createQueue = ({
 
     if (disk.usedPercent >= settings.folderMaxUsedPercent) {
       pause = "disk_full";
+
+      return;
+    }
+
+    if (Date.now() < downloaderFullUntil) {
+      pause = "downloader_full";
 
       return;
     }
