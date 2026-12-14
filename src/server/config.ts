@@ -33,6 +33,7 @@ const schema = z.object({
     .min(32, "SERVER_COPIES_MEDIA_SECRET must be at least 32 characters")
     .optional(),
   dir: z.string().optional(),
+  downloaderDataDir: z.string().optional(),
   webDir: z.string().default(new URL("../web", import.meta.url).pathname),
 });
 
@@ -49,5 +50,6 @@ export const loadConfig = (): Config =>
     servicePassword: secret("SERVER_COPIES_TYPETYPE_PASSWORD"),
     mediaSecret: secret("SERVER_COPIES_MEDIA_SECRET"),
     dir: process.env.SERVER_COPIES_DIR?.trim() || undefined,
+    downloaderDataDir: process.env.DOWNLOADER_DATA_DIR?.trim() || undefined,
     webDir: process.env.SERVER_COPIES_WEB_DIR,
   });

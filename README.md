@@ -65,17 +65,40 @@ ordinary range requests, which those proxies pass through (checked with the guid
 
 Only connection details are set in the environment. Everything else is on the admin page.
 
-| Variable                                    | Default   |                                                                        |
-| ------------------------------------------- | --------- | ---------------------------------------------------------------------- |
-| `SERVER_COPIES_DATABASE_URL`                | —         | Postgres URL; the database is created if the user may create databases |
-| `TYPETYPE_SERVER_URL`                       | —         | TypeType's server, e.g. `http://typetype-server:8080`                  |
-| `DOWNLOADER_SERVICE_URL`                    | —         | TypeType-Downloader, e.g. `http://typetype-downloader:18093`           |
-| `SERVER_COPIES_TYPETYPE_USER` / `_PASSWORD` | —         | The TypeType user that downloads run as                                |
-| `SERVER_COPIES_DIR`                         | `/copies` | Folder for the copies                                                  |
-| `SERVER_COPIES_MEDIA_SECRET`                | generated | Key for playback links; made and stored on first start if unset        |
-| `PORT`                                      | `8095`    |                                                                        |
+| Variable                                    | Default   |                                                                                                                               |
+| ------------------------------------------- | --------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `SERVER_COPIES_DATABASE_URL`                | —         | Postgres URL; the database is created if the user may create databases                                                        |
+| `TYPETYPE_SERVER_URL`                       | —         | TypeType's server, e.g. `http://typetype-server:8080`                                                                         |
+| `DOWNLOADER_SERVICE_URL`                    | —         | TypeType-Downloader, e.g. `http://typetype-downloader:18093`                                                                  |
+| `SERVER_COPIES_TYPETYPE_USER` / `_PASSWORD` | —         | The TypeType user that downloads run as                                                                                       |
+| `SERVER_COPIES_DIR`                         | `/copies` | Folder for the copies                                                                                                         |
+| `SERVER_COPIES_MEDIA_SECRET`                | generated | Key for playback links; made and stored on first start if unset                                                               |
+| `PORT`                                      | `8095`    |                                                                                                                               |
+| `DOWNLOADER_DATA_DIR`                       | —         | Optional: the Downloader's storage, mounted read-only, to show its free space ([below](#optional-watch-the-downloaders-disk)) |
 
 Secrets can also be given as files with a `_FILE` suffix.
+
+### Optional: watch the Downloader's disk
+
+Every video passes through TypeType's Downloader first. When the disk it stores files on runs low, it refuses new
+downloads (HTTP 507), and Server Copies pauses its queue and says so on the admin page. To also see that disk's free
+space on **Admin → Storage & downloads**, mount it into this service **read-only** and point `DOWNLOADER_DATA_DIR` at
+it. The service only reads the free space; it never touches the files.
+
+With TypeType's default setup the Downloader stores files in Garage, so mount Garage's data volume:
+
+```yaml
+services:
+  typetype-server-copies:
+    volumes:
+      - garage_data:/downloader-data:ro
+    environment:
+      DOWNLOADER_DATA_DIR: /downloader-data
+```
+
+With `STORAGE_BACKEND=local`, mount the Downloader's `DATA_DIR` volume the same way. On Kubernetes, put that
+folder on a volume both pods can mount (on one node, a `local-path` claim works), read-write in the Downloader and
+read-only here.
 
 ## Development
 

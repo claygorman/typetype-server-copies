@@ -88,6 +88,14 @@ export type Storage = {
     freeBytes: number;
     usedPercent: number;
   } | null;
+  /** TypeType Downloader's temporary files disk, when mounted read-only (DOWNLOADER_DATA_DIR). */
+  downloader: {
+    path: string;
+    variable: string;
+    totalBytes: number;
+    freeBytes: number;
+    usedPercent: number;
+  } | null;
 };
 
 export type QuotaRow = {

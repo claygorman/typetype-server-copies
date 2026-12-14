@@ -12,6 +12,7 @@ import {
 } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
+import { diskOf } from "../storage/folder.js";
 
 import type { Auth } from "../auth.js";
 import { getSettings, saveSettings } from "../db/index.js";
@@ -54,11 +55,17 @@ const TAB_STATUSES: Record<Tab, CopyStatus[]> = {
   finished: ["ready"],
 };
 
+const downloaderDisk = async (path: string) => {
+  const disk = await diskOf(path);
+
+  return disk ? { path, variable: "DOWNLOADER_DATA_DIR", ...disk } : null;
+};
+
 export const adminRoutes = async (
   app: FastifyInstance,
   deps: Deps & { auth: Auth; queue: Queue },
 ) => {
-  const { db, tt, auth, queue, store } = deps;
+  const { db, tt, auth, queue, store, downloaderDataDir } = deps;
 
   app.get("/api/v1/admin/settings", async (req, reply) => {
     if (!(await auth.requireAdmin(req, reply))) return;
@@ -230,6 +237,9 @@ export const adminRoutes = async (
             variable: "SERVER_COPIES_DIR",
             ...(await store.disk()),
           }
+        : null,
+      downloader: downloaderDataDir
+        ? await downloaderDisk(downloaderDataDir)
         : null,
     };
   });

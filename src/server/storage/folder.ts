@@ -66,3 +66,27 @@ export const createFolderStore = (dir: string) => {
 };
 
 export type FolderStore = ReturnType<typeof createFolderStore>;
+
+/** Free space of any folder, read-only (no mkdir). Null when it can't be read. */
+export const diskOf = async (
+  dir: string,
+): Promise<{
+  totalBytes: number;
+  freeBytes: number;
+  usedPercent: number;
+} | null> => {
+  try {
+    const s = await statfs(dir);
+    const totalBytes = s.blocks * s.bsize;
+    const freeBytes = s.bavail * s.bsize;
+
+    return {
+      totalBytes,
+      freeBytes,
+      usedPercent:
+        totalBytes > 0 ? ((totalBytes - freeBytes) / totalBytes) * 100 : 0,
+    };
+  } catch {
+    return null;
+  }
+};

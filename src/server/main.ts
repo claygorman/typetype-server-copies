@@ -65,7 +65,14 @@ const queue = createQueue({
   log: app.log,
 });
 
-const deps = { db, tt, downloader, store, basePath: config.basePath };
+const deps = {
+  db,
+  tt,
+  downloader,
+  store,
+  basePath: config.basePath,
+  downloaderDataDir: config.downloaderDataDir,
+};
 
 await app.register(
   async (scoped) => {

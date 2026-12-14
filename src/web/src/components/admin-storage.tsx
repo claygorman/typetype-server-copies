@@ -91,6 +91,8 @@ export const FolderCard = ({ storage }: { storage: Storage }) => {
           No folder is set. Set SERVER_COPIES_DIR and restart the service.
         </p>
       )}
+
+      {storage.downloader && <DownloaderDisk disk={storage.downloader} />}
     </Card>
   );
 };
@@ -183,3 +185,34 @@ export const QuotasCard = () => {
     </Card>
   );
 };
+
+/** TypeType's Downloader writes each video here first; when it runs low, the Downloader refuses jobs. */
+const DownloaderDisk = ({
+  disk,
+}: {
+  disk: NonNullable<Storage["downloader"]>;
+}) => (
+  <div className="border-line mt-2 flex flex-col gap-2 border-t pt-4">
+    <div className="flex flex-wrap items-baseline justify-between gap-2 text-[13px]">
+      <span className="text-fg">
+        TypeType Downloader's disk (temporary files)
+      </span>
+
+      <span className="text-muted">
+        {bytes(disk.freeBytes)} free of {bytes(disk.totalBytes)} ·{" "}
+        {Math.round(disk.usedPercent)}%
+      </span>
+    </div>
+
+    <Bar
+      percent={disk.usedPercent}
+      tone={disk.usedPercent > 85 ? "warn" : "accent"}
+    />
+
+    <span className="text-soft text-xs">
+      Each video is downloaded here first, then copied to the folder above. When
+      this disk runs low, the Downloader refuses new downloads. Read from{" "}
+      {disk.path} ({disk.variable}).
+    </span>
+  </div>
+);
