@@ -20,14 +20,71 @@ const isYoutube = (url: string): boolean => {
 };
 
 /** Same key as the v1 fork feature, so its files can be adopted: the YouTube id, else a hash of the URL. */
+const hostOf = (url: string): string => {
+  try {
+    return new URL(url).hostname.toLowerCase();
+  } catch {
+    return "";
+  }
+};
+
+const onDomain = (host: string, domain: string): boolean =>
+  host === domain || host.endsWith(`.${domain}`);
+
+/** Sites TypeType-Downloader can fetch; anything else fails there, so it is not tried. */
+export type Site = "youtube" | "bilibili" | "niconico" | null;
+
+export const siteOf = (url: string): Site => {
+  const host = hostOf(url);
+
+  if (isYoutube(url)) return "youtube";
+
+  if (
+    host === "b23.tv" ||
+    onDomain(host, "bilibili.com") ||
+    onDomain(host, "bilibili.tv")
+  )
+    return "bilibili";
+
+  if (host === "nico.ms" || onDomain(host, "nicovideo.jp")) return "niconico";
+
+  return null;
+};
+
+const BILIBILI_ID = /\/video\/(BV[0-9A-Za-z]{10}|av\d+)/;
+const NICONICO_ID = /\b((?:sm|so|nm)\d+)\b/;
+
+/** One key per video, so the same video under two links is stored once. */
+const siteKey = (url: string): string | null => {
+  const site = siteOf(url);
+
+  if (site === "youtube") return YOUTUBE_ID.exec(url)?.[1] ?? null;
+
+  if (site === "bilibili") {
+    const id = BILIBILI_ID.exec(url)?.[1];
+
+    if (!id) return null;
+
+    // Multi-part videos: each part is its own video.
+    const part = Number(new URL(url).searchParams.get("p") ?? "1");
+
+    return part > 1 ? `bilibili-${id}-p${part}` : `bilibili-${id}`;
+  }
+
+  if (site === "niconico") {
+    const id = NICONICO_ID.exec(url)?.[1];
+
+    return id ? `niconico-${id}` : null;
+  }
+
+  return null;
+};
+
 export const videoKey = (url: string): string => {
   const trimmed = url.trim();
+  const key = siteKey(trimmed);
 
-  if (isYoutube(trimmed)) {
-    const id = YOUTUBE_ID.exec(trimmed)?.[1];
-
-    if (id) return id;
-  }
+  if (key) return key;
 
   const canonical = trimmed.split("#")[0] ?? trimmed;
 
@@ -105,9 +162,14 @@ export const chooseFormat = (
 };
 
 /** Without stream info: an empty codec means H.264, which stops at 1080p, so higher targets ask for VP9. */
-export const fallbackFormat = (maxHeight: number | null): Format => ({
+export const fallbackFormat = (
+  maxHeight: number | null,
+  youtube = true,
+): Format => ({
   container: "mp4",
-  videoCodec: maxHeight === null || maxHeight > 1080 ? "vp09" : null,
+  // Other sites: no codec, so the Downloader picks the best at the height.
+  videoCodec:
+    youtube && (maxHeight === null || maxHeight > 1080) ? "vp09" : null,
   height: maxHeight ?? UNCAPPED,
   expectedBytes: null,
 });

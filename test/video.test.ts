@@ -6,6 +6,7 @@ import {
   fallbackFormat,
   isPermanentFailure,
   retryDelayMs,
+  siteOf,
   videoKey,
 } from "../src/server/video.js";
 
@@ -123,5 +124,40 @@ describe("failures", () => {
     expect(retryDelayMs(1)).toBe(5 * 60_000);
     expect(retryDelayMs(4)).toBe(8 * 3_600_000);
     expect(retryDelayMs(9)).toBe(24 * 3_600_000);
+  });
+});
+
+describe("other sites", () => {
+  it("knows which sites the Downloader can fetch", () => {
+    expect(siteOf("https://www.bilibili.com/video/BV1DMZFBFEx7")).toBe(
+      "bilibili",
+    );
+    expect(siteOf("https://b23.tv/abc")).toBe("bilibili");
+    expect(siteOf("https://www.nicovideo.jp/watch/sm9")).toBe("niconico");
+    expect(siteOf("https://vimeo.com/123")).toBeNull();
+  });
+
+  it("stores one Bilibili video once, whatever the link", () => {
+    const a = videoKey(
+      "https://www.bilibili.com/video/BV1DMZFBFEx7?spm_id_from=333&vd_source=x",
+    );
+    const b = videoKey("https://m.bilibili.com/video/BV1DMZFBFEx7/");
+
+    expect(a).toBe("bilibili-BV1DMZFBFEx7");
+    expect(b).toBe(a);
+    expect(videoKey("https://www.bilibili.com/video/BV1DMZFBFEx7?p=2")).toBe(
+      "bilibili-BV1DMZFBFEx7-p2",
+    );
+  });
+
+  it("stores one NicoNico video once", () => {
+    expect(videoKey("https://www.nicovideo.jp/watch/sm9?ref=x")).toBe(
+      "niconico-sm9",
+    );
+    expect(videoKey("https://nico.ms/sm9")).toBe("niconico-sm9");
+  });
+
+  it("lets the Downloader pick the codec outside YouTube", () => {
+    expect(fallbackFormat(2160, false).videoCodec).toBeNull();
   });
 });

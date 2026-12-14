@@ -4,7 +4,16 @@ import type { Db } from "./db/index.js";
 import { copies, keptPlaylists, keptVideos } from "./db/schema.js";
 import { fromInserted } from "./db/upsert.js";
 import type { TypeTypeClient } from "./typetype/client.js";
-import { videoKey } from "./video.js";
+import { siteOf, videoKey } from "./video.js";
+
+export const NOT_SUPPORTED =
+  "Not supported: only YouTube, Bilibili and NicoNico videos can be kept";
+
+/** Videos the Downloader cannot fetch are recorded as such once, instead of failing and retrying. */
+const unsupported = (url: string) =>
+  siteOf(url)
+    ? {}
+    : { status: "unavailable" as const, lastError: NOT_SUPPORTED };
 
 /** Kept playlists are re-read from TypeType when their owner is active and the last read is older than this. */
 export const RESYNC_AFTER_MS = 10 * 60_000;
@@ -61,7 +70,13 @@ export const syncPlaylist = async (
         });
       await tx
         .insert(copies)
-        .values(unique.map((r) => ({ videoKey: r.videoKey, url: r.url })))
+        .values(
+          unique.map((r) => ({
+            videoKey: r.videoKey,
+            url: r.url,
+            ...unsupported(r.url),
+          })),
+        )
         .onConflictDoNothing();
     }
 

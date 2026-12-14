@@ -3,6 +3,7 @@ import type { FastifyBaseLogger } from "fastify";
 import { type Db, getSettings } from "./db/index.js";
 import { copies, keptPlaylists, keptVideos } from "./db/schema.js";
 import type { DownloaderClient, Job } from "./downloader.js";
+import { NOT_SUPPORTED } from "./playlists.js";
 import { effectiveFor, getUser, usageBytes } from "./policy.js";
 import type { FolderStore } from "./storage/folder.js";
 import type { TypeTypeClient } from "./typetype/client.js";
@@ -12,6 +13,7 @@ import {
   type Format,
   isPermanentFailure,
   isYoutube,
+  siteOf,
   mimeTypeFor,
   retryDelayMs,
 } from "./video.js";
@@ -117,6 +119,15 @@ export const createQueue = ({
       for (const candidate of byUser.get(userId) ?? []) {
         if ((skips.get(candidate.videoKey) ?? 0) > Date.now()) continue;
 
+        if (!siteOf(candidate.url)) {
+          await db
+            .update(copies)
+            .set({ status: "unavailable", lastError: NOT_SUPPORTED })
+            .where(eq(copies.videoKey, candidate.videoKey));
+
+          continue;
+        }
+
         const format = await resolveFormat(candidate.url, policy.maxHeight);
         const need = format.expectedBytes ?? 0;
 
@@ -139,7 +150,7 @@ export const createQueue = ({
     url: string,
     maxHeight: number | null,
   ): Promise<Format> => {
-    if (!isYoutube(url)) return fallbackFormat(maxHeight);
+    if (!isYoutube(url)) return fallbackFormat(maxHeight, false);
 
     try {
       const info = await tt.youtubeStreams(await serviceToken(), url);
