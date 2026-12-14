@@ -1,0 +1,127 @@
+import { describe, expect, it } from "vitest";
+
+import type { StreamItem } from "../src/server/typetype/client.js";
+import {
+  chooseFormat,
+  fallbackFormat,
+  isPermanentFailure,
+  retryDelayMs,
+  videoKey,
+} from "../src/server/video.js";
+
+const stream = (over: Partial<StreamItem>): StreamItem =>
+  ({
+    mimeType: "video/mp4",
+    codec: "avc1.640028",
+    width: 1920,
+    height: 1080,
+    fps: 30,
+    contentLength: 100,
+    bitrate: 1,
+    ...over,
+  }) as StreamItem;
+
+describe("videoKey", () => {
+  it("uses the YouTube id for every YouTube URL form, like the v1 feature", () => {
+    const forms = [
+      "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+      "https://youtube.com/watch?feature=share&v=dQw4w9WgXcQ",
+      "https://m.youtube.com/shorts/dQw4w9WgXcQ",
+      "https://youtu.be/dQw4w9WgXcQ?t=3",
+      "https://www.youtube.com/live/dQw4w9WgXcQ",
+      "https://www.youtube.com/embed/dQw4w9WgXcQ",
+    ];
+
+    for (const url of forms) expect(videoKey(url)).toBe("dQw4w9WgXcQ");
+  });
+
+  it("hashes other URLs and ignores the fragment", () => {
+    const key = videoKey("https://example.com/video/1#t=10");
+
+    expect(key).toMatch(/^[0-9a-f]{32}$/);
+    expect(key).toBe(videoKey("https://example.com/video/1"));
+  });
+
+  it("does not take an id from a look-alike host", () => {
+    expect(videoKey("https://notyoutube.com/watch?v=dQw4w9WgXcQ")).not.toBe(
+      "dQw4w9WgXcQ",
+    );
+  });
+});
+
+describe("chooseFormat", () => {
+  it("prefers H.264 at the same height", () => {
+    const f = chooseFormat(
+      [stream({ codec: "vp09.00.40.08" }), stream({ codec: "avc1.640028" })],
+      [],
+      1080,
+    );
+
+    expect(f.videoCodec).toBe("avc1");
+  });
+
+  it("stays at or under the height cap", () => {
+    const f = chooseFormat(
+      [
+        stream({ height: 2160, width: 3840, codec: "vp09.00.51.08" }),
+        stream({ height: 720, width: 1280 }),
+      ],
+      [],
+      1080,
+    );
+
+    expect(f.height).toBe(720);
+  });
+
+  it("measures vertical videos by their short side", () => {
+    const f = chooseFormat([stream({ width: 1080, height: 1920 })], [], 1080);
+
+    expect(f.height).toBe(1920);
+  });
+
+  it("takes the smallest stream when nothing fits the cap", () => {
+    const f = chooseFormat(
+      [stream({ height: 1440, width: 2560, codec: "vp09.00.50.08" })],
+      [],
+      720,
+    );
+
+    expect(f.height).toBe(1440);
+  });
+
+  it("adds the largest audio stream to the expected size", () => {
+    const f = chooseFormat(
+      [stream({ contentLength: 1000 })],
+      [stream({ contentLength: 50 })],
+      1080,
+    );
+
+    expect(f.expectedBytes).toBe(1050);
+  });
+
+  it("asks for VP9 above 1080p when there is no stream info", () => {
+    expect(fallbackFormat(2160).videoCodec).toBe("vp09");
+    expect(fallbackFormat(1080).videoCodec).toBeNull();
+  });
+});
+
+describe("failures", () => {
+  it("treats a removed or private video as permanent", () => {
+    expect(isPermanentFailure("Video unavailable")).toBe(true);
+    expect(isPermanentFailure("This video is private")).toBe(true);
+    expect(isPermanentFailure("streams endpoint returned 403: Forbidden")).toBe(
+      true,
+    );
+  });
+
+  it("treats timeouts and server errors as transient", () => {
+    expect(isPermanentFailure("Download timed out")).toBe(false);
+    expect(isPermanentFailure("Downloader returned 502")).toBe(false);
+  });
+
+  it("retries with growing gaps, then once a day", () => {
+    expect(retryDelayMs(1)).toBe(5 * 60_000);
+    expect(retryDelayMs(4)).toBe(8 * 3_600_000);
+    expect(retryDelayMs(9)).toBe(24 * 3_600_000);
+  });
+});

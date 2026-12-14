@@ -1,0 +1,51 @@
+import { readFileSync } from "node:fs";
+import { z } from "zod";
+
+// Connection details and secrets only. Every policy (who may keep playlists, quotas, quality, storage choice)
+// lives in the database and is edited on the admin page, so the two can never disagree.
+
+const secret = (name: string): string | undefined => {
+  const direct = process.env[name]?.trim();
+
+  if (direct) return direct;
+
+  const file = process.env[`${name}_FILE`]?.trim();
+
+  if (!file) return undefined;
+
+  return readFileSync(file, "utf8").trim() || undefined;
+};
+
+const schema = z.object({
+  port: z.coerce.number().int().positive().default(8095),
+  basePath: z
+    .string()
+    .default("/server-copies")
+    .transform((v) => `/${v.replace(/^\/+|\/+$/g, "")}`),
+  databaseUrl: z.string().min(1),
+  typetypeServerUrl: z.url(),
+  downloaderUrl: z.url(),
+  serviceUser: z.string().min(1),
+  servicePassword: z.string().min(1),
+  mediaSecret: z
+    .string()
+    .min(32, "SERVER_COPIES_MEDIA_SECRET must be at least 32 characters"),
+  dir: z.string().optional(),
+  webDir: z.string().default(new URL("../web", import.meta.url).pathname),
+});
+
+export type Config = z.infer<typeof schema>;
+
+export const loadConfig = (): Config =>
+  schema.parse({
+    port: process.env.PORT,
+    basePath: process.env.SERVER_COPIES_BASE_PATH,
+    databaseUrl: secret("SERVER_COPIES_DATABASE_URL"),
+    typetypeServerUrl: process.env.TYPETYPE_SERVER_URL,
+    downloaderUrl: process.env.DOWNLOADER_SERVICE_URL,
+    serviceUser: process.env.SERVER_COPIES_TYPETYPE_USER,
+    servicePassword: secret("SERVER_COPIES_TYPETYPE_PASSWORD"),
+    mediaSecret: secret("SERVER_COPIES_MEDIA_SECRET"),
+    dir: process.env.SERVER_COPIES_DIR?.trim() || undefined,
+    webDir: process.env.SERVER_COPIES_WEB_DIR,
+  });
